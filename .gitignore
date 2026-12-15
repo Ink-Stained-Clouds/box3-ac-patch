@@ -1,0 +1,7 @@
+# local secrets / scratch
+cookies.txt
+c2.txt
+NUL
+# patched copies of engine files, kept local only
+portal/csp/
+portal/compose.ac.yml

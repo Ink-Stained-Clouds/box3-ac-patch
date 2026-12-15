@@ -137,12 +137,16 @@ function handlePlayerInput(clientInput, input) {
         NET_TARGETS.push(target);
     }
 }
-const MAX_PEER_DELTA2 = 9;
+const MAX_PEER_DELTA2 = 15 * 15;
 function dropFarPeerTargets(bodies) {
     let w = 0;
     for (let i = 0; i < NET_TARGETS.length; ++i) {
         const target = NET_TARGETS[i];
         if (!target.authority) {
+            if (![target.px, target.py, target.pz, target.vx, target.vy, target.vz].every(Number.isFinite)) {
+                NetCorrectionTargetSchema.free(target);
+                continue;
+            }
             const body = (0, id_1.getById)(bodies, target.id);
             if (body) {
                 const dx = target.px - body.px;

@@ -4,14 +4,26 @@
 #
 #   docker compose -f compose.yml -f compose.ac.yml up -d creator play
 #
-# Paths inside the container are for box-local-engine v0.2.0.
+# Paths inside the container match box-local-engine v0.2.0 / v0.3.0.
 
 services:
   creator:
     volumes:
       - ./patches/net-tick.js:/app/services/game-server/node_modules/.pnpm/@box+schema@file+..+..+internals+schema/node_modules/@box/schema/build/net/net-tick.js:ro
       - ./patches/net-server-controller.js:/app/services/game-server/dist/src/net/net-server-controller.js:ro
+      - ./patches/creator-routes-manifest.json:/app/apps/game/.next/standalone/apps/game/.next/routes-manifest.json:ro
   play:
+    cpus: 4.0
+    environment:
+      NODE_OPTIONS: --require /app/play-cover-slim.cjs
+      BOX_PLAY_PREWARM_RUNTIMES: "1"
     volumes:
       - ./patches/net-tick.js:/app/services/game-server/node_modules/.pnpm/@box+schema@file+..+..+internals+schema/node_modules/@box/schema/build/net/net-tick.js:ro
       - ./patches/net-server-controller.js:/app/services/game-server/dist/src/net/net-server-controller.js:ro
+      - ./patches/play-routes-manifest.json:/app/apps/game/.next/standalone/apps/game/.next/routes-manifest.json:ro
+      - ./patches/play-cover-slim.cjs:/app/play-cover-slim.cjs:ro
+      - ./patches/box-resource-cache-worker.js:/app/apps/game/.next/standalone/apps/game/public/box-resource-cache-worker.js:ro
+      - ./patches/box-resource-cache-worker.js:/app/apps/game/public/box-resource-cache-worker.js:ro
+  player-auth-portal:
+    volumes:
+      - ./patches/auth-server.cjs:/app/build/server.cjs:ro

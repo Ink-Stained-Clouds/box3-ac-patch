@@ -19,6 +19,17 @@ fi
 mkdir -p "$ENGINE_ROOT/patches"
 cp -f "$HERE/files/net-tick.js" "$ENGINE_ROOT/patches/net-tick.js"
 cp -f "$HERE/files/net-server-controller.js" "$ENGINE_ROOT/patches/net-server-controller.js"
+# portal/csp/ holds patched copies of engine files and is not published;
+# copy them only when present locally.
+for f in play-routes-manifest.json creator-routes-manifest.json auth-server.cjs; do
+  if [ -f "$HERE/portal/csp/$f" ]; then
+    cp -f "$HERE/portal/csp/$f" "$ENGINE_ROOT/patches/$f"
+  elif [ ! -f "$ENGINE_ROOT/patches/$f" ]; then
+    echo "warning: portal/csp/$f missing; compose.ac.yml mounts it" >&2
+  fi
+done
+cp -f "$HERE/files/play-cover-slim.cjs" "$ENGINE_ROOT/patches/play-cover-slim.cjs"
+cp -f "$HERE/files/box-resource-cache-worker.js" "$ENGINE_ROOT/patches/box-resource-cache-worker.js"
 cp -f "$HERE/compose.ac.yml" "$ENGINE_ROOT/compose.ac.yml"
 
 # Drop in-place volume lines from an older apply, so mounts live only in compose.ac.yml.
@@ -63,9 +74,19 @@ else
   echo "added COMPOSE_FILE=compose.yml:compose.ac.yml"
 fi
 
-echo "restarting creator + play (data volumes untouched)"
+# Runtime watchdog: kills orphaned game servers the engine's idle reaper
+# cannot see, and logs long-lived busy runtimes (joins stuck at 99%).
+cp -f "$HERE/files/runtime-watchdog.sh" "$ENGINE_ROOT/patches/runtime-watchdog.sh"
+chmod 755 "$ENGINE_ROOT/patches/runtime-watchdog.sh"
+if command -v crontab >/dev/null 2>&1; then
+  ( crontab -l 2>/dev/null | grep -v runtime-watchdog
+    echo "*/10 * * * * $ENGINE_ROOT/patches/runtime-watchdog.sh >/dev/null 2>&1" ) | crontab -
+  echo "installed runtime-watchdog cron (every 10 min)"
+fi
+
+echo "restarting creator + play + player-auth-portal (data volumes untouched)"
 cd "$ENGINE_ROOT"
-docker compose up -d creator play
+docker compose up -d creator play player-auth-portal
 
 echo "done. logs: $ENGINE_ROOT/apps/local-engine/data/loki-cheaters.jsonl"
 echo "ban ips: $ENGINE_ROOT/apps/local-engine/data/loki-ban-ips.txt"
